@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактирование теста</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+        }
+        .navbar {
+            background: #333;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar-brand {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .navbar-menu {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .navbar-menu a {
+            color: white;
+            text-decoration: none;
+        }
+        .user-info {
+            background: #444;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .test-info {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .card-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f4f4f4;
+        }
+        .question-item {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            color: white;
+            margin-right: 5px;
+        }
+        .badge-topic { background: #17a2b8; }
+        .badge-points { background: #28a745; }
+        .badge-type { background: #ffc107; color: #333; }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .points-input {
+            width: 60px;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            text-align: center;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .alert-success { background: #d4edda; color: #155724; }
+        .alert-error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">Система тестирования</div>
+        <div class="navbar-menu">
+            <span class="user-info">{{ user.full_name }} ({{ user.group.name }})</span>
+            <a href="{% url 'teacher_dashboard' %}">Панель учителя</a>
+            <a href="{% url 'logout_user' %}">Выйти</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}error{% else %}success{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="test-info">
+            <h3>{{ test.title }}</h3>
+            <p>{{ test.description }}</p>
+            <p><strong>Код доступа:</strong> {{ test.access_code }}</p>
+            <p><strong>Время:</strong> {{ test.time_limit }} минут</p>
+        </div>
+
+        <div class="row">
+            <!-- Вопросы в тесте -->
+            <div class="card">
+                <div class="card-header">Вопросы в тесте</div>
+                {% for tq in test_questions %}
+                <div class="question-item">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                        <div style="font-weight: bold;">{{ tq.question.text }}</div>
+                        <form method="post" action="{% url 'remove_question_from_test' test.id tq.question.id %}" style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
+                        </form>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <span class="badge badge-topic">{{ tq.question.topic.name }}</span>
+                        <span class="badge badge-type">{{ tq.question.type }}</span>
+                        <form method="post" action="{% url 'edit_test' test.id %}" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="question_id" value="{{ tq.question.id }}">
+                            <input type="number" name="points" value="{{ tq.points }}" min="1" class="points-input" onchange="this.form.submit()">
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <p style="color: #999; text-align: center; padding: 20px;">В тесте пока нет вопросов</p>
+                {% endfor %}
+            </div>
+
+            <!-- Добавление вопросов -->
+            <div class="card">
+                <div class="card-header">Добавить вопрос</div>
+
+                <a href="{% url 'create_question' %}?test_id={{ test.id }}" class="btn btn-success" style="width: 100%; margin-bottom: 20px;">
+                    + Создать новый вопрос
+                </a>
+
+                <h4 style="margin-bottom: 10px;">Существующие вопросы:</h4>
+
+                <form method="post" action="{% url 'add_question_to_test' test.id %}">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <select name="question_id" required>
+                            <option value="">-- Выберите вопрос --</option>
+                            {% for question in available_questions %}
+                            <option value="{{ question.id }}">
+                                {{ question.text|truncatechars:50 }} ({{ question.topic.name }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Баллы за вопрос:</label>
+                        <input type="number" name="points" value="1" min="1" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Добавить вопрос</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

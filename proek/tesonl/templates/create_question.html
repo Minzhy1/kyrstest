@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Создание вопроса</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+        }
+        .navbar {
+            background: #333;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar-brand {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .navbar-menu {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .navbar-menu a {
+            color: white;
+            text-decoration: none;
+        }
+        .navbar-menu a:hover {
+            text-decoration: underline;
+        }
+        .user-info {
+            background: #444;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            margin-bottom: 30px;
+            color: #333;
+            text-align: center;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: bold;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #764ba2;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #218838;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .btn-sm {
+            padding: 8px 15px;
+            font-size: 14px;
+        }
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 30px;
+        }
+        .answer-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .answer-item input[type="text"] {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        .answer-item input[type="checkbox"] {
+            width: auto;
+            margin-right: 5px;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .topic-section {
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 20px;
+            margin-top: 10px;
+            background: #f8f9fa;
+        }
+        .topic-section h4 {
+            margin-bottom: 15px;
+            color: #495057;
+        }
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            margin: 10px 0;
+        }
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: normal;
+        }
+        .radio-group input[type="radio"] {
+            width: auto;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">Система тестирования</div>
+        <div class="navbar-menu">
+            <span class="user-info">{{ user.full_name }} ({{ user.group.name }})</span>
+            <a href="{% url 'teacher_dashboard' %}">Панель учителя</a>
+            <a href="{% url 'logout_user' %}">Выйти</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}error{% else %}success{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="card">
+            <h2>Создание нового вопроса</h2>
+
+            <form method="post">
+                {% csrf_token %}
+
+                <input type="hidden" name="test_id" value="{{ test_id }}">
+
+                <!-- ВЫБОР СУЩЕСТВУЮЩЕЙ ТЕМЫ -->
+                <div class="form-group">
+                    <label>Выберите существующую тему</label>
+                    <select name="topic_id">
+                        <option value="">-- Выберите тему --</option>
+                        {% for topic in topics %}
+                            <option value="{{ topic.id }}">{{ topic.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- ИЛИ СОЗДАНИЕ НОВОЙ ТЕМЫ -->
+                <div class="topic-section">
+                    <h4>Или создайте новую тему</h4>
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="topic_option" value="existing" checked> Использовать существующую тему
+                        </label>
+                        <label>
+                            <input type="radio" name="topic_option" value="new"> Создать новую тему
+                        </label>
+                    </div>
+
+                    <div id="newTopicField" style="display: none; margin-top: 15px;">
+                        <label>Название новой темы</label>
+                        <input type="text" name="new_topic_name" placeholder="Например: Алгебра">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Текст вопроса</label>
+                    <textarea name="text" rows="3" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Тип вопроса</label>
+                    <select name="type" id="questionType" required>
+                        <option value="single">Одиночный выбор</option>
+                        <option value="multiple">Множественный выбор</option>
+                        <option value="text">Текстовый ответ</option>
+                    </select>
+                </div>
+
+                <div id="answersSection">
+                    <label>Варианты ответов</label>
+                    <div id="answersList">
+                        <div class="answer-item">
+                            <input type="text" name="answer_text[]" placeholder="Текст ответа" required>
+                            <label style="display: flex; align-items: center; gap: 5px; font-weight: normal;">
+                                <input type="checkbox" name="answer_correct[]" value="0"> Правильный
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="addAnswer()" style="margin-top: 10px;">
+                        + Добавить ответ
+                    </button>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{% if test_id %}{% url 'edit_test' test_id %}{% else %}{% url 'teacher_dashboard' %}{% endif %}" class="btn btn-secondary">Отмена</a>
+                    <button type="submit" class="btn btn-primary">Сохранить вопрос</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let answerCount = 1;
+
+        // Показывать/скрывать поле для новой темы
+        document.querySelectorAll('input[name="topic_option"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const newTopicField = document.getElementById('newTopicField');
+                const topicSelect = document.querySelector('select[name="topic_id"]');
+
+                if (this.value === 'new') {
+                    newTopicField.style.display = 'block';
+                    topicSelect.disabled = true;
+                    topicSelect.value = ''; // сброс выбора
+                } else {
+                    newTopicField.style.display = 'none';
+                    topicSelect.disabled = false;
+                }
+            });
+        });
+
+        function addAnswer() {
+            const list = document.getElementById('answersList');
+            const newAnswer = document.createElement('div');
+            newAnswer.className = 'answer-item';
+            newAnswer.innerHTML = `
+                <input type="text" name="answer_text[]" placeholder="Текст ответа" required>
+                <label style="display: flex; align-items: center; gap: 5px; font-weight: normal;">
+                    <input type="checkbox" name="answer_correct[]" value="${answerCount}"> Правильный
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="this.parentElement.remove()" style="padding: 5px 10px;">Удалить</button>
+            `;
+            list.appendChild(newAnswer);
+            answerCount++;
+        }
+
+        // Скрываем секцию ответов для текстового типа
+        document.getElementById('questionType').addEventListener('change', function() {
+            const answersSection = document.getElementById('answersSection');
+            if (this.value === 'text') {
+                answersSection.style.display = 'none';
+            } else {
+                answersSection.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

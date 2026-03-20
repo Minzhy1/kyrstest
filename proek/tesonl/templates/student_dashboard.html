@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель ученика</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+        }
+        .navbar {
+            background: #333;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar-brand {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .navbar-menu {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .navbar-menu a {
+            color: white;
+            text-decoration: none;
+        }
+        .user-info {
+            background: #444;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .header {
+            margin-bottom: 30px;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f4f4f4;
+        }
+        .test-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .test-card {
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .test-card h3 {
+            margin-bottom: 10px;
+        }
+        .test-card p {
+            color: #666;
+            margin-bottom: 15px;
+        }
+        .test-meta {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            color: white;
+        }
+        .badge-code {
+            background: #667eea;
+        }
+        .badge-time {
+            background: #ffc107;
+            color: #333;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-block;
+            width: 100%;
+            text-align: center;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .attempt-list {
+            list-style: none;
+        }
+        .attempt-item {
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        .attempt-item h4 {
+            margin-bottom: 5px;
+        }
+        .score {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .empty-message {
+            color: #999;
+            text-align: center;
+            padding: 30px;
+        }
+        .access-code-form {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .access-code-form input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">Система тестирования</div>
+        <div class="navbar-menu">
+            <span class="user-info">{{ user.full_name }} ({{ user.group.name }})</span>
+            <a href="{% url 'logout_user' %}">Выйти</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header">
+            <h1>Добро пожаловать, {{ user.full_name }}!</h1>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+            <div style="background: #d4edda; color: #155724; padding: 10px; border-radius: 5px; margin-bottom: 20px;">
+                {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="row">
+            <div class="card">
+                <div class="card-header">Доступные тесты</div>
+                <div class="test-grid">
+                    {% for test in available_tests %}
+                    <div class="test-card">
+                        <h3>{{ test.title }}</h3>
+                        <p>{{ test.description|truncatechars:100 }}</p>
+                        <div class="test-meta">
+                            <span class="badge badge-code">Код: {{ test.access_code }}</span>
+                            <span class="badge badge-time">{{ test.time_limit }} мин</span>
+                        </div>
+                        <a href="{% url 'take_test' test.id %}" class="btn btn-primary">Начать тест</a>
+                    </div>
+                    {% empty %}
+                    <div class="empty-message">Нет доступных тестов</div>
+                    {% endfor %}
+                </div>
+
+                <div class="access-code-form">
+                    <input type="text" id="accessCode" placeholder="Введите код доступа">
+                    <button class="btn btn-primary" onclick="goToTest()">Перейти</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Мои попытки</div>
+                <div class="attempt-list">
+                    {% for attempt in attempts %}
+                    <div class="attempt-item">
+                        <h4>{{ attempt.test.title }}</h4>
+                        <p>Начало: {{ attempt.start_time|date:"d.m.Y H:i" }}</p>
+                        {% if attempt.end_time %}
+                        <p>Окончание: {{ attempt.end_time|date:"d.m.Y H:i" }}</p>
+                        <p class="score">Результат: {{ attempt.score }} баллов</p>
+                        <a href="{% url 'test_result' attempt.id %}" class="btn btn-primary" style="margin-top: 10px;">Посмотреть результат</a>
+                        {% else %}
+                        <p style="color: #ffc107;">В процессе</p>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="empty-message">У вас пока нет попыток</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function goToTest() {
+            const code = document.getElementById('accessCode').value;
+            if (code) {
+                window.location.href = `{% url 'take_test' 0 %}?code=${code}`;
+            }
+        }
+    </script>
+</body>
+</html>

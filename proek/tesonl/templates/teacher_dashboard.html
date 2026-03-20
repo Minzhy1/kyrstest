@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель учителя</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+        }
+        .navbar {
+            background: #333;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar-brand {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .navbar-menu {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .navbar-menu a {
+            color: white;
+            text-decoration: none;
+        }
+        .user-info {
+            background: #444;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f4f4f4;
+        }
+        .test-list, .question-list {
+            list-style: none;
+        }
+        .test-item, .question-item {
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        .test-header, .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .test-title, .question-text {
+            font-weight: bold;
+        }
+        .test-meta, .question-meta {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            color: white;
+        }
+        .badge-code {
+            background: #667eea;
+        }
+        .badge-time {
+            background: #28a745;
+        }
+        .badge-topic {
+            background: #17a2b8;
+        }
+        .badge-type {
+            background: #ffc107;
+            color: #333;
+        }
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 12px;
+            text-decoration: none;
+            color: white;
+            border-radius: 3px;
+        }
+        .empty-message {
+            color: #999;
+            text-align: center;
+            padding: 30px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">Система тестирования</div>
+        <div class="navbar-menu">
+            <span class="user-info">{{ user.full_name }} ({{ user.group.name }})</span>
+            <a href="{% url 'logout_user' %}">Выйти</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header">
+            <h1>Панель учителя</h1>
+            <a href="{% url 'create_test' %}" class="btn btn-primary">Создать новый тест</a>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+            <div style="background: #d4edda; color: #155724; padding: 10px; border-radius: 5px; margin-bottom: 20px;">
+                {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="row">
+            <div class="card">
+                <div class="card-header">Мои тесты</div>
+                <div class="test-list">
+                    {% for test in created_tests %}
+                    <div class="test-item">
+                        <div class="test-header">
+                            <span class="test-title">{{ test.title }}</span>
+                            <a href="{% url 'edit_test' test.id %}" class="btn-sm" style="background: #28a745;">Редактировать</a>
+                        </div>
+                        <p style="color: #666; margin-bottom: 10px;">{{ test.description|truncatechars:100 }}</p>
+                        <div class="test-meta">
+                            <span class="badge badge-code">Код: {{ test.access_code }}</span>
+                            <span class="badge badge-time">{{ test.time_limit }} мин</span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="empty-message">У вас пока нет созданных тестов</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Мои вопросы</div>
+                <div class="question-list">
+                    {% for question in created_questions %}
+                    <div class="question-item">
+                        <div class="question-header">
+                            <span class="question-text">{{ question.text|truncatechars:50 }}</span>
+                        </div>
+                        <div class="question-meta">
+                            <span class="badge badge-topic">{{ question.topic.name }}</span>
+                            <span class="badge badge-type">{{ question.type }}</span>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="empty-message">У вас пока нет созданных вопросов</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
